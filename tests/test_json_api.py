@@ -947,11 +947,45 @@ def test_api_commodities_empty(
     assert not data
 
 
+def test_api_journal_page(test_client: FlaskClient) -> None:
+    response = test_client.get(
+        "/long-example/api/journal_page?page=1&order=asc"
+    )
+    data = assert_api_success(response)
+    assert isinstance(data, dict)
+    assert data["page"] == 1
+    assert data["entries"]
+
+
 def test_api_journal_page_not_found(
     test_client: FlaskClient,
 ) -> None:
     response = test_client.get(
         "/long-example/api/journal_page?page=1000&order=desc"
+    )
+    assert_api_error(response, status=HTTPStatus.NOT_FOUND)
+
+
+def test_api_account_journal_page(test_client: FlaskClient) -> None:
+    report = assert_api_success(
+        test_client.get(
+            "/long-example/api/account_report", query_string={"a": "Assets"}
+        )
+    )
+    page = assert_api_success(
+        test_client.get(
+            "/long-example/api/account_journal_page",
+            query_string={"a": "Assets", "page": 1},
+        )
+    )
+    assert isinstance(report, dict)
+    assert isinstance(page, dict)
+    assert report["total_pages"] == page["total_pages"] == 1
+    assert report["journal"] == page["journal"]
+
+    response = test_client.get(
+        "/long-example/api/account_journal_page",
+        query_string={"a": "Assets", "page": 2},
     )
     assert_api_error(response, status=HTTPStatus.NOT_FOUND)
 
